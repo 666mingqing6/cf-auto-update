@@ -135,6 +135,7 @@ export async function deployWorker(project, ctx) {
   );
 
   const extras = [];
+  let workersDevUrl = null;
 
   // workers.dev 子域开关
   if (project.workersDev) {
@@ -144,7 +145,14 @@ export async function deployWorker(project, ctx) {
         `/accounts/${accountId}/workers/scripts/${encodeURIComponent(project.scriptName)}/subdomain`,
         { json: { enabled: true, previews_enabled: true } }
       );
-      extras.push("workers.dev 已开启");
+      // 顺手取回账户子域，拼出可直接访问的地址，省得用户去控制台找
+      const info = await client.result("GET", `/accounts/${accountId}/workers/subdomain`);
+      if (info?.subdomain) {
+        workersDevUrl = `https://${project.scriptName}.${info.subdomain}.workers.dev`;
+        extras.push(workersDevUrl);
+      } else {
+        extras.push("workers.dev 已开启");
+      }
     } catch (error) {
       warn(`开启 workers.dev 子域失败（需要 Workers Scripts:Edit）：${error.message}`);
     }

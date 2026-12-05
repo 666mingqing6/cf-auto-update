@@ -99,6 +99,9 @@ config/projects.json 变了           →  逐项目比对 JSON，只部署配�
 
 ## 快速开始
 
+> 需要一份逐步骤、带截图位置说明的完整教程？看 **[docs/getting-started.md](docs/getting-started.md)**。
+> 下面是压缩版。
+
 ### 1. Fork 或克隆本仓库
 
 ```bash
@@ -211,7 +214,7 @@ npm run doctor
 
 1. 建一个 GitHub 细粒度 PAT：`Contents` 读写 + `Actions` 读写 + `Metadata` 读
 2. 在 `CF_SECRETS_JSON` 里加 `admin-api` 节点：`ADMIN_PASSWORD`、`GITHUB_TOKEN`、`SESSION_SECRET`
-3. push 一次，部署完成后打开 Pages 地址登录
+3. 到 Actions 手动运行一次 **Deploy to Cloudflare**（只改 Secrets 不会触发 push），部署完成后打开 Pages 地址登录
 
 ```json
 {
@@ -337,7 +340,8 @@ JSON 零解析成本、可挂 JSON Schema 拿到编辑器补全与即时校验�
 
 ## 文档
 
-- [需要哪些 Cloudflare API 权限](docs/api-token.md) ← **新手先看这个**
+- [上手指南：从零到可用](docs/getting-started.md) ← **第一次用看这个**
+- [需要哪些 Cloudflare API 权限](docs/api-token.md)
 - [图形化管理界面](docs/admin-ui.md)
 - [配置字段全解](docs/configuration.md)
 - [上游同步机制](docs/upstream-sync.md)

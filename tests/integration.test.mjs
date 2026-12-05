@@ -49,6 +49,9 @@ async function startMock() {
     if (method === "POST" && path.endsWith("/subdomain")) {
       return json(response, { result: { enabled: true } });
     }
+    if (method === "GET" && path === `/accounts/${ACCOUNT_ID}/workers/subdomain`) {
+      return json(response, { result: { subdomain: "demo-account" } });
+    }
     if (method === "PUT" && path.endsWith("/schedules")) {
       return json(response, { result: { schedules: [] } });
     }
@@ -134,6 +137,10 @@ test("端到端：Worker 与 Pages 都能按预期调用 Cloudflare API", async 
 
   assert.equal(reporter.failed.length, 0, `部署失败：${JSON.stringify(reporter.failed, null, 2)}`);
   assert.equal(reporter.succeeded.length, 2);
+
+  // 部署结果里要带上可直接访问的 workers.dev 地址，省去用户去控制台找
+  const workerRow = reporter.rows.find((row) => row.project === "edgetunnel");
+  assert.match(workerRow.detail, /https:\/\/edgetunnel\.demo-account\.workers\.dev/);
 
   // ---- Worker 上传：metadata 必须包含 main_module / bindings / 兼容日期 ----
   const upload = requests.find(

@@ -64,14 +64,16 @@ GitHub 仓库 → Settings → Secrets and variables → Actions → 编辑 `CF_
 - `SESSION_SECRET`：会话签名密钥，可省略（省略时用 `ADMIN_PASSWORD` 派生）。
   单独设置的好处是：改密码不会踢掉其他已登录设备。
 
-### 第 3 步：push 触发部署
+### 第 3 步：触发部署
 
-`admin-api` 与 `admin-ui` 已在 `config/projects.json` 里声明并默认启用，
-push 一次就会同时部署这两个项目：
+`admin-api` 与 `admin-ui` 已在 `config/projects.json` 里声明并默认启用。
 
-```bash
-git commit --allow-empty -m "chore: 部署管理界面" && git push
-```
+注意：**只配置 Secrets 不会触发部署**（workflow 有路径过滤），需要手动运行一次：
+
+打开 <https://github.com/666mingqing6/cf-auto-update/actions/workflows/deploy.yml>
+→ **Run workflow** → `project` 填 `all` → **Run workflow**。
+
+之后任何对 `web/`、`workers/`、`config/` 的改动都会自动触发。
 
 部署完成后你会得到两个地址：
 
@@ -183,5 +185,5 @@ git commit --allow-empty -m "chore: 部署管理界面" && git push
 确认 `source` 指向的正是刚上传的 zip 路径；zip 内根目录需要有 `index.html`。
 
 **想换密码**
-改 `CF_SECRETS_JSON` 里的 `ADMIN_PASSWORD`，重新 push 一次部署即可。
+改 `CF_SECRETS_JSON` 里的 `ADMIN_PASSWORD`，然后到 Actions **手动运行一次 Deploy**（改 Secret 本身不会触发部署）。
 若设置了独立的 `SESSION_SECRET`，已有会话仍然有效，需要它一起换掉才能强制下线。
