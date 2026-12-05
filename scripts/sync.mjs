@@ -24,10 +24,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { ROOT, loadConfig, repoPath } from "./lib/config.mjs";
 import { deployProjects } from "./lib/deploy.mjs";
-import { loadDotEnv } from "./lib/env.mjs";
+import { loadDotEnv, hasAnyCredential } from "./lib/env.mjs";
 import { git, isGitRepo } from "./lib/git.mjs";
 import { Reporter, color, log } from "./lib/log.mjs";
 import { getUpstreamState, loadState, saveState, setUpstreamState } from "./lib/state.mjs";
+import { defaultTarget, fetchUpstream, resolveUpstream } from "./lib/upstream.mjs";
 
 const HELP = `
 ${color.bold("cf-auto-update sync")} — 同步上游源码并部署
@@ -66,69 +67,6 @@ function parseArgs(argv) {
 }
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
-
-/** 解析上游默认分支（仅 github 类型且未写 ref 时） */
-async function resolveDefaultBranch(repo) {
-  const token = process.env.GITHUB_TOKEN;
-  try {
-    const response = await fetch(`https://api.github.com/repos/${repo}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "cf-auto-update",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) return "main";
-    const data = await response.json();
-    return data.default_branch || "main";
-  } catch {
-    return "main";
-  }
-}
-
-async function resolveUpstream(project) {
-  const upstream = project.upstream;
-  if (upstream.type === "url") {
-    return { url: upstream.url, target: upstream.target ?? defaultTarget(project) };
-  }
-  if (upstream.type === "github") {
-    const ref = upstream.ref || (await resolveDefaultBranch(upstream.repo));
-    const url = `https://raw.githubusercontent.com/${upstream.repo}/${ref}/${String(upstream.path).replace(/^\/+/, "")}`;
-    return { url, target: upstream.target ?? defaultTarget(project) };
-  }
-  throw new Error(`项目 "${project.name}" 的 upstream.type 不支持：${upstream.type}`);
-}
-
-function defaultTarget(project) {
-  return project.type === "worker" ? project.entry : project.source;
-}
-
-async function fetchUpstream(url) {
-  const response = await fetch(url, {
-    headers: {
-      "User-Agent": "cf-auto-update",
-      "Cache-Control": "no-cache",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!response.ok) {
-    throw new Error(`拉取上游失败（HTTP ${response.status}）：${url}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (buffer.length === 0) throw new Error(`上游文件为空：${url}`);
-  // 防止把 404 页面当成代码写进仓库
-  if (/^text\/html/.test(response.headers.get("content-type") ?? "") && project_isCode(url)) {
-    throw new Error(`上游返回了 HTML 页面而不是源码（可能是仓库/分支/路径写错）：${url}`);
-  }
-  return { buffer, etag: response.headers.get("etag") };
-}
-
-// 简单判断：上游期望是代码/zip，却拿到 HTML，几乎一定是路径错误
-function project_isCode(url) {
-  return /\.(js|mjs|ts|zip)$/i.test(new URL(url).pathname);
-}
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -226,19 +164,23 @@ async function main() {
 
   // 先部署，再提交：部署失败就不提交，下次运行会自动重试，避免仓库里留下"未生效"的版本
   if (args.deploy) {
-    const reporter = await deployProjects(changed, {
-      config,
-      commit: {
-        hash: process.env.GITHUB_SHA || undefined,
-        message: `sync upstream: ${changed.map((p) => p.name).join(", ")}`,
-      },
-    });
-    reporter.flush();
+    if (!hasAnyCredential(config)) {
+      log.warn("未检测到任何 Cloudflare API Token，跳过部署（文件已更新，配置好凭据后重跑即可）");
+    } else {
+      const reporter = await deployProjects(changed, {
+        config,
+        commit: {
+          hash: process.env.GITHUB_SHA || undefined,
+          message: `sync upstream: ${changed.map((p) => p.name).join(", ")}`,
+        },
+      });
+      reporter.flush();
 
-    if (reporter.failed.length > 0) {
-      log.error("存在部署失败的项目，本次不提交，修复后重跑即可");
-      process.exitCode = 1;
-      return;
+      if (reporter.failed.length > 0) {
+        log.error("存在部署失败的项目，本次不提交，修复后重跑即可");
+        process.exitCode = 1;
+        return;
+      }
     }
   }
 

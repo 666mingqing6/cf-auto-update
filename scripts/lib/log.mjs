@@ -78,6 +78,17 @@ function displayWidth(text) {
   return w;
 }
 
+/** 直接往 Actions Summary 追加一段 Markdown（用于"跳过执行"这类非表格信息） */
+export function writeSummary(markdown) {
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryPath) return;
+  try {
+    appendFileSync(summaryPath, `${markdown}\n`);
+  } catch {
+    /* 忽略 */
+  }
+}
+
 export class Reporter {
   constructor(title = "Cloudflare 部署结果") {
     this.title = title;

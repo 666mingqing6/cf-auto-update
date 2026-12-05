@@ -94,6 +94,22 @@ export function resolveAccountToken(account, accountKey, accountCount) {
 }
 
 /**
+ * 检查仓库里是否至少配置了一个可用的 Token。
+ * 新 fork 的仓库首次 push 时通常一个都没有，此时应给出指引并跳过部署，
+ * 而不是让 workflow 直接失败。
+ */
+export function hasAnyCredential(config) {
+  return config.accountKeys.some((key) => {
+    try {
+      resolveAccountToken(config.accounts[key], key, config.accountKeys.length);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
  * 解析 Worker 的 secret 绑定值。
  * 来源优先级：配置里显式指定的环境变量 > CF_SECRETS_JSON[项目名][KEY]
  */

@@ -14,9 +14,9 @@
 
 import { loadConfig, selectProjects, ROOT } from "./lib/config.mjs";
 import { deployProjects } from "./lib/deploy.mjs";
-import { loadDotEnv } from "./lib/env.mjs";
+import { hasAnyCredential, loadDotEnv } from "./lib/env.mjs";
 import { changedPaths, projectsAffectedByPaths } from "./lib/git.mjs";
-import { Reporter, color, log } from "./lib/log.mjs";
+import { Reporter, color, log, writeSummary } from "./lib/log.mjs";
 
 const HELP = `
 ${color.bold("cf-auto-update")} — Cloudflare 多账户 / 多项目自动部署
@@ -136,6 +136,25 @@ async function main() {
   for (const project of targets) {
     const icon = project.type === "worker" ? "◇" : "◇";
     log.plain(`  ${color.gray(icon)} ${project.name} ${color.gray(`(${project.type}, ${project.accountKey})`)}`);
+  }
+
+  // 新仓库首次 push 时还没有配置 Secrets，此时跳过而不是报错，避免一片红叉掩盖真实问题
+  if (!hasAnyCredential(config)) {
+    log.blank();
+    log.warn("未检测到任何 Cloudflare API Token，本次跳过部署");
+    log.info("配置方法：仓库 Settings → Secrets and variables → Actions → 新建 CF_TOKENS_JSON");
+    log.info('内容形如 {"main":"你的Token"}，详见 docs/api-token.md');
+    writeSummary(
+      [
+        "## 已跳过部署：未配置 Cloudflare 凭据",
+        "",
+        "请先在本仓库的 **Settings → Secrets and variables → Actions** 中添加 `CF_TOKENS_JSON`，",
+        '内容形如 `{"main":"你的 API Token"}`。',
+        "",
+        "所需权限见 [docs/api-token.md](../blob/main/docs/api-token.md)。",
+      ].join("\n")
+    );
+    return;
   }
 
   const reporter = await deployProjects(targets, {
