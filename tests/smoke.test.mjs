@@ -54,7 +54,8 @@ test("配置加载：默认示例配置合法", () => {
 
   const edge = config.workers.find((project) => project.name === "edgetunnel");
   assert.ok(edge, "示例项目 edgetunnel 应存在");
-  assert.equal(edge.scriptName, "edgetunnel");
+  // scriptName 允许用户自定义（仓库里的示例值可能被改成自己的），只校验格式
+  assert.match(edge.scriptName, /^[a-zA-Z0-9_-]{1,63}$/);
   assert.ok(edge.paths.includes("workers/edgetunnel"));
 
   const admin = config.workers.find((project) => project.name === "admin-api");
@@ -91,6 +92,13 @@ test("路径匹配：不会把 workers/foo 误判为 workers/foobar 的变更", 
   const project = config.workers.find((item) => item.name === "edgetunnel");
   assert.equal(pathMatchesProject("workers/edgetunnel/_worker.js", project), true);
   assert.equal(pathMatchesProject("workers/edgetunnel2/_worker.js", project), false);
+});
+
+test("变更映射：账户配置变更触发全量部署", () => {
+  const config = loadConfig();
+  const { projects, reason } = projectsAffectedByPaths(config, ["config/accounts.json"], null);
+  assert.equal(projects.length, config.projects.length, "改账户配置应部署全部项目");
+  assert.match(reason, /全量/);
 });
 
 test("变更检测：没有基线时返回 null 表示需要全量部署", () => {

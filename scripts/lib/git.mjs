@@ -76,10 +76,14 @@ export function projectsAffectedByPaths(config, paths, before) {
   );
 
   if (configTouched) {
+    // 账户配置（别名、accountId）会影响所有项目解析出的部署目标，无法逐项隔离，直接全量
+    if (paths.includes("config/accounts.json")) {
+      return { projects: config.projects, reason: "账户配置已变更，执行全量部署" };
+    }
+
     const diffed = diffProjectsFromConfig(config, before);
     if (diffed === null) {
-      // 无法解析旧配置 → 保守起见全量部署
-      return { projects: config.projects, reason: "配置文件已变更且无法逐项比对，执行全量部署" };
+      return { projects: config.projects, reason: "项目配置已变更且无法逐项比对，执行全量部署" };
     }
     for (const project of diffed) affected.set(project.key, project);
   }

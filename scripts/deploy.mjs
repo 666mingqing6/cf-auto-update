@@ -123,19 +123,16 @@ async function main() {
   // 去重（多个 --project 可能命中同一个）
   targets = [...new Map(targets.map((project) => [project.key, project])).values()];
 
+  // 自动增量模式下额外做"缺失项目补建"：配置里启用了但 Cloudflare 上没有的，一并部署。
+  // 显式 --all / --project 时严格按用户意图执行，不擅自扩大范围。
+  const ensureMissing = !args.all && args.projects.length === 0;
+
   log.info(modeNote);
 
-  if (targets.length === 0) {
+  if (targets.length === 0 && !ensureMissing) {
     log.ok("没有需要部署的项目，退出");
-    const empty = new Reporter();
-    empty.flush();
+    new Reporter().flush();
     return;
-  }
-
-  log.plain("");
-  for (const project of targets) {
-    const icon = project.type === "worker" ? "◇" : "◇";
-    log.plain(`  ${color.gray(icon)} ${project.name} ${color.gray(`(${project.type}, ${project.accountKey})`)}`);
   }
 
   // 新仓库首次 push 时还没有配置 Secrets，此时跳过而不是报错，避免一片红叉掩盖真实问题
@@ -157,10 +154,20 @@ async function main() {
     return;
   }
 
+  if (targets.length === 0) {
+    log.info("没有文件变更，将检查是否有尚未创建的项目");
+  } else {
+    log.plain("");
+    for (const project of targets) {
+      log.plain(`  ${color.gray("◇")} ${project.name} ${color.gray(`(${project.type}, ${project.accountKey})`)}`);
+    }
+  }
+
   const reporter = await deployProjects(targets, {
     config,
     dryRun: args.dryRun,
     failFast: args.failFast,
+    ensureMissing,
     commit: {
       hash: process.env.GITHUB_SHA || undefined,
       message: process.env.DEPLOY_COMMIT_MESSAGE || undefined,
