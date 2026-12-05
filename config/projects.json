@@ -25,7 +25,7 @@
       "name": "edgetunnel",
       "account": "main",
       "entry": "workers/edgetunnel/_worker.js",
-      "scriptName": "edgetunnel",
+      "scriptName": "5e4d0820",
       "compatibilityDate": "2024-09-23",
       "kv": {
         "KV": "gkgg"
