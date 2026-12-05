@@ -49,10 +49,17 @@ test("Worker 语法判断：ESM 与 Service Worker 都能识别", () => {
 test("配置加载：默认示例配置合法", () => {
   const config = loadConfig();
   assert.equal(config.accountKeys.length, 1);
-  assert.equal(config.workers.length, 1);
-  assert.equal(config.pages.length, 1);
-  assert.equal(config.workers[0].scriptName, "edgetunnel");
-  assert.ok(config.workers[0].paths.includes("workers/edgetunnel"));
+  assert.ok(config.workers.length >= 2);
+  assert.ok(config.pages.length >= 2);
+
+  const edge = config.workers.find((project) => project.name === "edgetunnel");
+  assert.ok(edge, "示例项目 edgetunnel 应存在");
+  assert.equal(edge.scriptName, "edgetunnel");
+  assert.ok(edge.paths.includes("workers/edgetunnel"));
+
+  const admin = config.workers.find((project) => project.name === "admin-api");
+  assert.ok(admin, "管理 API 项目应存在");
+  assert.equal(admin.scriptName, "cf-admin-api");
 });
 
 test("项目选择：支持 name / type:name / all", () => {
@@ -81,7 +88,7 @@ test("变更映射：改哪个目录就只部署哪个项目", () => {
 
 test("路径匹配：不会把 workers/foo 误判为 workers/foobar 的变更", () => {
   const config = loadConfig();
-  const project = config.workers[0];
+  const project = config.workers.find((item) => item.name === "edgetunnel");
   assert.equal(pathMatchesProject("workers/edgetunnel/_worker.js", project), true);
   assert.equal(pathMatchesProject("workers/edgetunnel2/_worker.js", project), false);
 });

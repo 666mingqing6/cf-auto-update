@@ -2,6 +2,26 @@
   "$schema": "../schema/projects.schema.json",
   "workers": [
     {
+      "name": "admin-api",
+      "account": "main",
+      "entry": "workers/admin-api/_worker.js",
+      "scriptName": "cf-admin-api",
+      "compatibilityDate": "2024-09-23",
+      "workersDev": true,
+      "vars": {
+        "REPO": "666mingqing6/cf-auto-update",
+        "BRANCH": "main",
+        "ALLOWED_ORIGIN": "*"
+      },
+      "secrets": {
+        "ADMIN_PASSWORD": "ADMIN_PASSWORD",
+        "GITHUB_TOKEN": "GH_PAT",
+        "SESSION_SECRET": "SESSION_SECRET"
+      },
+      "_note": "图形化管理界面的后端。部署后访问 https://cf-admin-api.<你的子域>.workers.dev 可查看接口清单。三个密钥请放在 CF_SECRETS_JSON 的 admin-api 节点下。",
+      "enabled": true
+    },
+    {
       "name": "edgetunnel",
       "account": "main",
       "entry": "workers/edgetunnel/_worker.js",
@@ -23,6 +43,17 @@
     }
   ],
   "pages": [
+    {
+      "name": "admin-ui",
+      "account": "main",
+      "source": "web",
+      "projectName": "admin-ui",
+      "branch": "main",
+      "productionBranch": "main",
+      "createIfMissing": true,
+      "_note": "图形化管理界面（本仓库 web/ 目录，直传部署）。若改用 Cloudflare Pages 的 Git 集成（构建输出目录填 web），请把 enabled 改为 false，避免重复部署同一份内容。",
+      "enabled": true
+    },
     {
       "name": "demo-site",
       "account": "main",

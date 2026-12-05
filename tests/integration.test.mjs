@@ -116,8 +116,9 @@ test("端到端：Worker 与 Pages 都能按预期调用 Cloudflare API", async 
   t.after(() => server.close());
 
   const config = loadConfig();
-  const worker = config.workers[0];
-  const pages = config.pages[0];
+  const worker = config.workers.find((item) => item.name === "edgetunnel");
+  const pages = config.pages.find((item) => item.name === "demo-site");
+  assert.ok(worker && pages, "测试依赖示例项目 edgetunnel 与 demo-site");
 
   // 让示例项目在测试中启用，并补上 routes / crons / secrets 以覆盖更多分支
   const workerProject = {

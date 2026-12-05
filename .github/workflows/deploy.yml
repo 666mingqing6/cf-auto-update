@@ -6,6 +6,7 @@ on:
     paths:
       - "workers/**"
       - "pages/**"
+      - "web/**"
       - "config/**"
       - "scripts/**"
       - ".github/workflows/deploy.yml"

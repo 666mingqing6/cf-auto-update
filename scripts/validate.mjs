@@ -38,7 +38,8 @@ function main() {
   log.blank();
   for (const project of config.projects) {
     const target = project.type === "worker" ? project.entryPath : project.sourcePath;
-    const size = existsSync(target) ? humanSize(statSync(target).size) : "缺失";
+    const stat = existsSync(target) ? statSync(target) : null;
+    const size = !stat ? "缺失" : stat.isDirectory() ? "目录" : humanSize(stat.size);
     const upstream = project.upstream
       ? project.upstream.type === "github"
         ? `${project.upstream.repo}${project.upstream.path ? `/${project.upstream.path}` : ""}`

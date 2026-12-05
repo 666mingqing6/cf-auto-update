@@ -47,6 +47,7 @@
 | 👥 **多账户** | 一个仓库管理任意多个 Cloudflare 账户，按项目指定归属 |
 | 🧩 **完整绑定支持** | KV / D1 / R2 / Service / AI / Durable Objects / 变量 / 密钥 / 路由 / 定时器 |
 | 🔍 **权限体检** | `npm run doctor` 逐项告诉你缺哪个 API 权限，而不是丢一句 401 |
+| 🖥️ **图形化控制台** | 浏览器登录后管理项目、上传文件、配置上游、触发部署（[docs/admin-ui.md](docs/admin-ui.md)） |
 | 📊 **结果看板** | 每次运行自动生成部署结果表，写进 Actions Summary |
 | 📦 **零依赖** | 不装任何 npm 包，不用 wrangler，Node 20+ 直接跑 |
 | 🧪 **带测试** | 内置 mock Cloudflare API 的端到端测试，锁住请求格式 |
@@ -193,6 +194,39 @@ npm run doctor
 
 ---
 
+## 图形化管理界面
+
+不想每次都改 JSON？仓库自带一套 Web 控制台：
+
+- 打开页面先验证管理员密码，通过后可管理全部项目
+- 项目卡片列表，支持新建、编辑、启用/停用
+- 直接上传 `_worker.js`、`dist.zip`，或在线上编辑文本文件
+- 图形化配置上游地址、KV、定时器、路由等字段
+- 一键「部署」「同步上游」「检查更新」，并查看运行记录
+
+它由两个项目组成：`admin-ui`（Pages 静态站）+ `admin-api`（Worker 后端）。
+密码与 GitHub 令牌只存在 Worker Secret 里，浏览器仅持有 12 小时有效的会话令牌。
+
+三步启用：
+
+1. 建一个 GitHub 细粒度 PAT：`Contents` 读写 + `Actions` 读写 + `Metadata` 读
+2. 在 `CF_SECRETS_JSON` 里加 `admin-api` 节点：`ADMIN_PASSWORD`、`GITHUB_TOKEN`、`SESSION_SECRET`
+3. push 一次，部署完成后打开 Pages 地址登录
+
+```json
+{
+  "admin-api": {
+    "ADMIN_PASSWORD": "你的强密码",
+    "GITHUB_TOKEN": "github_pat_xxx",
+    "SESSION_SECRET": "32 位以上随机串"
+  }
+}
+```
+
+详见 **[docs/admin-ui.md](docs/admin-ui.md)**。
+
+---
+
 ## 目录结构
 
 ```
@@ -202,11 +236,17 @@ npm run doctor
 │   └── projects.json          # 项目清单
 ├── schema/                    # JSON Schema，编辑器自动补全
 ├── workers/
+│   ├── admin-api/             # 图形控制台的后端（自带）
+│   │   └── _worker.js
 │   └── <项目>/
 │       └── _worker.js         # 入口文件
 ├── pages/
 │   └── <项目>/
 │       └── dist.zip           # 静态站点压缩包
+├── web/                       # 图形控制台前端（零构建静态站）
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
 ├── scripts/
 │   ├── deploy.mjs             # 部署入口（增量 / 全量 / 指定项目）
 │   ├── sync.mjs               # 上游同步入口
@@ -298,6 +338,7 @@ JSON 零解析成本、可挂 JSON Schema 拿到编辑器补全与即时校验�
 ## 文档
 
 - [需要哪些 Cloudflare API 权限](docs/api-token.md) ← **新手先看这个**
+- [图形化管理界面](docs/admin-ui.md)
 - [配置字段全解](docs/configuration.md)
 - [上游同步机制](docs/upstream-sync.md)
 - [排查手册](docs/troubleshooting.md)
@@ -306,7 +347,7 @@ JSON 零解析成本、可挂 JSON Schema 拿到编辑器补全与即时校验�
 
 ## Roadmap
 
-- [ ] Web 看板：把每个项目的部署历史可视化（用 Cloudflare Workers 自身托管）
+- [x] 图形化控制台：项目配置、文件上传、上游管理、部署触发（`admin-ui` + `admin-api`）
 - [ ] 多文件 Worker 支持（内置 esbuild 打包）
 - [ ] Pages Functions / `_worker.js` 支持
 - [ ] 部署失败时自动回滚到上一个版本

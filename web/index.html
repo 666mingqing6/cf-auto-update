@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>cf-auto-update · 管理控制台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- ---------------------------------------------------------- 登录 -->
+    <div id="login-view" class="login">
+      <form id="login-form" class="login-card" autocomplete="on">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z" />
+            </svg>
+          </span>
+          <span class="brand-text">cf-auto-update</span>
+        </div>
+
+        <h1>管理控制台</h1>
+        <p class="muted">输入管理员密码以管理 Cloudflare 项目配置</p>
+
+        <label class="field">
+          <span>管理员密码</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+
+        <details class="advanced">
+          <summary>API 地址<span class="hint">首次使用需填写</span></summary>
+          <input id="api-base" type="url" spellcheck="false" placeholder="https://cf-admin-api.你的子域.workers.dev" />
+          <p class="hint">部署 <code>admin-api</code> Worker 后得到的地址，形如 <code>https://xxx.workers.dev</code>。保存后本机记住。</p>
+        </details>
+
+        <button type="submit" class="btn primary block" id="login-submit">登录</button>
+        <p id="login-error" class="alert error" hidden></p>
+
+        <p class="login-foot">
+          密码与 GitHub 令牌只保存在 Worker Secret 中，浏览器仅持有 12 小时有效的会话令牌。
+        </p>
+      </form>
+    </div>
+
+    <!-- ---------------------------------------------------------- 主界面 -->
+    <div id="app-view" class="app" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z" />
+            </svg>
+          </span>
+          <span class="brand-text">cf-auto-update</span>
+        </div>
+
+        <nav class="tabs" id="tabs">
+          <button class="tab active" data-tab="projects">项目</button>
+          <button class="tab" data-tab="accounts">账户</button>
+          <button class="tab" data-tab="runs">运行记录</button>
+          <button class="tab" data-tab="settings">设置</button>
+        </nav>
+
+        <div class="topbar-right">
+          <a id="repo-link" class="repo" target="_blank" rel="noopener noreferrer"></a>
+          <button class="btn ghost small" id="logout">退出</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <!-- 项目 -->
+        <section class="panel active" id="panel-projects">
+          <div class="panel-head">
+            <div>
+              <h2>项目</h2>
+              <p class="muted" id="projects-summary">加载中…</p>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="btn-refresh-projects">刷新</button>
+              <button class="btn ghost" id="btn-deploy-all">全部部署</button>
+              <button class="btn primary" id="btn-new-project">新建项目</button>
+            </div>
+          </div>
+          <div class="grid" id="projects-grid"></div>
+          <div class="empty" id="projects-empty" hidden>
+            <p>还没有项目。点击「新建项目」开始。</p>
+          </div>
+        </section>
+
+        <!-- 账户 -->
+        <section class="panel" id="panel-accounts">
+          <div class="panel-head">
+            <div>
+              <h2>Cloudflare 账户</h2>
+              <p class="muted">对应 <code>config/accounts.json</code>。令牌不在此处，存放于 GitHub Secrets。</p>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="btn-accounts-json">编辑 JSON</button>
+            </div>
+          </div>
+          <div class="grid" id="accounts-grid"></div>
+        </section>
+
+        <!-- 运行记录 -->
+        <section class="panel" id="panel-runs">
+          <div class="panel-head">
+            <div>
+              <h2>运行记录</h2>
+              <p class="muted">最近 10 次 GitHub Actions 运行</p>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="btn-refresh-runs">刷新</button>
+            </div>
+          </div>
+          <div class="runs" id="runs-list"></div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="panel" id="panel-settings">
+          <div class="panel-head">
+            <div>
+              <h2>设置</h2>
+              <p class="muted">连接信息与凭据状态</p>
+            </div>
+          </div>
+          <div class="settings">
+            <div class="card">
+              <h3>连接</h3>
+              <div class="kv"><span>API 地址</span><code id="setting-api"></code></div>
+              <div class="kv"><span>仓库</span><code id="setting-repo"></code></div>
+              <div class="kv"><span>分支</span><code id="setting-branch"></code></div>
+              <button class="btn ghost small" id="btn-change-api">修改 API 地址</button>
+            </div>
+
+            <div class="card">
+              <h3>凭据状态</h3>
+              <div id="setting-credentials"></div>
+              <p class="hint">缺失项需在 Worker 的 Secret 中配置后重新部署。</p>
+            </div>
+
+            <div class="card">
+              <h3>文档</h3>
+              <ul class="links">
+                <li><a data-doc="docs/api-token.md" target="_blank" rel="noopener">Cloudflare 权限清单</a></li>
+                <li><a data-doc="docs/configuration.md" target="_blank" rel="noopener">配置字段说明</a></li>
+                <li><a data-doc="docs/upstream-sync.md" target="_blank" rel="noopener">上游同步机制</a></li>
+                <li><a data-doc="docs/troubleshooting.md" target="_blank" rel="noopener">排查手册</a></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toasts"></div>
+
+    <script src="./config.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+# Cloudflare Pages 响应头（随 web/ 一起部署）
+#
+# 管理界面本身不含任何密钥，但仍需要限制注入风险：
+# 即使某处出现 XSS，也无法加载外部脚本或把页面嵌入第三方框架。
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src *; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
