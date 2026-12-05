@@ -10,11 +10,11 @@
 
 一共 **3 个凭据**，分别解决不同问题，不要混：
 
-| 凭据 | 干什么用 | 谁在用 | 有效期 |
-| --- | --- | --- | --- |
-| **Cloudflare API Token** | 把代码部署到你的 CF 账户 | GitHub Actions | 自己定 |
-| **GitHub PAT**（个人访问令牌） | 让管理界面能读写本仓库 | `admin-api` Worker | 自己定 |
-| **管理员密码** | 登录管理界面 | 你自己 | 永久 |
+| 凭据                       | 干什么用           | 谁在用                | 有效期 |
+| ------------------------ | -------------- | ------------------ | --- |
+| **Cloudflare API Token** | 把代码部署到你的 CF 账户 | GitHub Actions     | 自己定 |
+| **GitHub PAT**（个人访问令牌）   | 让管理界面能读写本仓库    | `admin-api` Worker | 自己定 |
+| **管理员密码**                | 登录管理界面         | 你自己                | 永久  |
 
 前两个都是"钥匙"，**只显示一次**，拿到就立刻存进密码管理器。
 
@@ -31,7 +31,7 @@ https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/...
 
 也可以在 **Workers & Pages** 页面右侧栏找到。
 
-> **可以跳过这步**：如果这个 Token 只能看到一个账户，本工具会自动探测。
+> **可以跳过这步**：如果这个 Token 只能看到一个账户，本工具会自动探测。  
 > 想手填就写进 `config/accounts.json` 的 `accountId`。
 
 ---
@@ -42,20 +42,20 @@ https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/...
 
 ### 权限（Permissions）勾这几项
 
-| 权限 | 级别 | 作用 |
-| --- | --- | --- |
-| Account → **Workers Scripts** | Edit | 部署 Worker |
-| Account → **Cloudflare Pages** | Edit | 部署 Pages |
+| 权限                             | 级别   | 作用              |
+| ------------------------------ | ---- | --------------- |
+| Account → **Workers Scripts**  | Edit | 部署 Worker       |
+| Account → **Cloudflare Pages** | Edit | 部署 Pages        |
 | Account → **Account Settings** | Read | 自动探测 Account ID |
 
 ### 如果还要用这些功能，再追加
 
-| 权限 | 作用 |
-| --- | --- |
+| 权限                                      | 作用                  |
+| --------------------------------------- | ------------------- |
 | Account → **Workers KV Storage** : Edit | 配置里 KV 用「名称」而非 ID 时 |
-| Account → **D1** : Edit | 配置里 D1 用「名称」时 |
-| Zone → **Zone** : Read | 配置自定义域名 `routes` 时 |
-| Zone → **Workers Routes** : Edit | 配置自定义域名 `routes` 时 |
+| Account → **D1** : Edit                 | 配置里 D1 用「名称」时       |
+| Zone → **Zone** : Read                  | 配置自定义域名 `routes` 时  |
+| Zone → **Workers Routes** : Edit        | 配置自定义域名 `routes` 时  |
 
 ### 资源范围
 
@@ -66,24 +66,26 @@ https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/...
 
 > 不要用 Global API Key（全局密钥）。它等于账号密码，权限过大。
 
+
+
 ---
 
 ## 3. 创建 GitHub PAT（给管理界面用）
 
 打开 <https://github.com/settings/personal-access-tokens/new>
 
-| 字段 | 填什么 |
-| --- | --- |
-| Token name | `cf-auto-update-admin` |
-| Expiration | 90 天或自定义 |
+| 字段                | 填什么                                               |
+| ----------------- | ------------------------------------------------- |
+| Token name        | `cf-auto-update-admin`                            |
+| Expiration        | 90 天或自定义                                          |
 | Repository access | **Only select repositories** → 选 `cf-auto-update` |
 
 **Permissions → Repository permissions**：
 
-| 权限 | 级别 |
-| --- | --- |
-| **Actions** | Read and write |
-| **Contents** | Read and write |
+| 权限           | 级别                |
+| ------------ | ----------------- |
+| **Actions**  | Read and write    |
+| **Contents** | Read and write    |
 | **Metadata** | Read（选中上面两项后自动带上） |
 
 **Generate token** → 复制 `github_pat_xxxxxxxx`。
@@ -94,7 +96,7 @@ https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/...
 
 ## 4. 配置 GitHub Secrets（关键一步）
 
-打开 <https://github.com/666mingqing6/cf-auto-update/settings/secrets/actions>
+打开 <https://github.com/666mingqing6/cf-auto-update/settings/secrets/actions>  
 → **New repository secret**，建 **两个**。
 
 ### 第一个：`CF_TOKENS_JSON`
@@ -125,10 +127,10 @@ https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/...
 
 - `admin-api` 对应 `config/projects.json` 里的项目名，**不要改**
 - `SESSION_SECRET` 可以省略（会用密码派生），但建议单独设置
-- 以后给别的 Worker 配密钥，也在这一层加一个节点，例如
+- 以后给别的 Worker 配密钥，也在这一层加一个节点，例如  
   `"edgetunnel": { "UUID": "xxxx-xxxx" }`
 
-> 两个 Secret 是**独立**的：前者给部署管道用，后者给 Worker 运行时用。
+> 两个 Secret 是**独立**的：前者给部署管道用，后者给 Worker 运行时用。  
 > 少配第一个 → 部署跳过；少配第二个 → Worker 能上线但登录报 503。
 
 ---
@@ -145,33 +147,33 @@ https://dash.cloudflare.com/0123456789abcdef0123456789abcdef/...
 }
 ```
 
-`accountId` 留空即可。有多个账户就再加一个键（`backup` 等），
+`accountId` 留空即可。有多个账户就再加一个键（`backup` 等），  
 并在 `CF_TOKENS_JSON` 里补上同名 key。
 
 ### `config/projects.json`
 
 仓库自带 4 个项目，按需保留：
 
-| 项目 | 类型 | 默认状态 | 说明 |
-| --- | --- | --- | --- |
-| `admin-api` | Worker | 启用 | 管理界面后端，**建议保留** |
-| `admin-ui` | Pages | 启用 | 管理界面前端，**建议保留** |
-| `demo-site` | Pages | 启用 | 演示站点，验证链路用，可删 |
+| 项目           | 类型     | 默认状态   | 说明              |
+| ------------ | ------ | ------ | --------------- |
+| `admin-api`  | Worker | 启用     | 管理界面后端，**建议保留** |
+| `admin-ui`   | Pages  | 启用     | 管理界面前端，**建议保留** |
+| `demo-site`  | Pages  | 启用     | 演示站点，验证链路用，可删   |
 | `edgetunnel` | Worker | **停用** | 上游同步示例，拉取上游后再启用 |
 
-如果 `admin-ui` 或 `demo-site` 的名字在你的 Cloudflare 账户里已被占用，
+如果 `admin-ui` 或 `demo-site` 的名字在你的 Cloudflare 账户里已被占用，  
 改对应的 `projectName` 即可（Pages 项目名全局唯一）。
 
 ---
 
 ## 6. 跑第一次部署
 
-**推荐用方式 A**。注意：只改了 GitHub Secrets 而不改文件时，push 是**不会**触发部署的
+**推荐用方式 A**。注意：只改了 GitHub Secrets 而不改文件时，push 是**不会**触发部署的  
 （workflow 配了路径过滤，空提交不命中），所以首次务必手动触发。
 
 ### 方式 A：手动触发（推荐首次使用）
 
-打开 <https://github.com/666mingqing6/cf-auto-update/actions/workflows/deploy.yml>
+打开 <https://github.com/666mingqing6/cf-auto-update/actions/workflows/deploy.yml>  
 → 右侧 **Run workflow** → `project` 填 `all` → **Run workflow**。
 
 ### 方式 B：改文件后 push
@@ -196,16 +198,18 @@ admin-ui     Pages   main  成功  5 个文件 ｜ 新上传 5 ｜ 生产环境 
 
 ## 7. 两个地址分别是什么
 
-| 地址 | 长相 | 用途 |
-| --- | --- | --- |
+| 地址     | 长相                                        | 用途               |
+| ------ | ----------------------------------------- | ---------------- |
 | Worker | `https://cf-admin-api.<你的子域>.workers.dev` | **接口地址**，登录界面时填它 |
-| Pages | `https://admin-ui.pages.dev` | **管理界面**，用浏览器打开它 |
+| Pages  | `https://admin-ui.pages.dev`              | **管理界面**，用浏览器打开它 |
 
 验证 Worker 是否正常：浏览器直接打开 Worker 地址，应返回一段 JSON 接口清单。
 
 验证 Pages：打开后应看到深色的登录页。
 
 > 地址记不住也没关系：Cloudflare 控制台 → **Workers & Pages** → 点项目名 → 右侧就能看到访问地址。
+
+
 
 ---
 
@@ -274,15 +278,15 @@ admin-ui     Pages   main  成功  5 个文件 ｜ 新上传 5 ｜ 生产环境 
 
 ## 11. 卡住时先看这里
 
-| 现象 | 原因 | 处理 |
-| --- | --- | --- |
-| 部署日志「未检测到任何 Cloudflare API Token」 | `CF_TOKENS_JSON` 没配或名字拼错 | 回第 4 步，注意 JSON 是 `{"main":"..."}` |
-| `HTTP 403` + `code 10000` | Token 缺权限 | 按第 2 步补齐，或跑 Doctor 看缺哪项 |
-| 登录提示「无法连接 API」 | Worker 地址错 / 未部署成功 | 浏览器直接打开 Worker 地址看是否返回 JSON |
-| 登录提示「密码错误」但确认没输错 | `ADMIN_PASSWORD` 没进到 Worker | 打开 Worker 的 `/api/health`，看 `configured.password` |
-| 登录提示 503 | `CF_SECRETS_JSON` 里没有 `admin-api` 节点 | 回第 4 步补上，重新部署 |
-| Pages 打开是 404 | zip 根目录没有 `index.html` | 重新打包：`cd dist && zip -r ../dist.zip .` |
-| 界面能登录但改配置报 403 | GitHub PAT 权限不足 | Contents 需要 **Read and write** |
-| 定时同步没跑 | 仓库 60 天无活动会被暂停 | 随便提交一次即可恢复 |
+| 现象                                | 原因                                   | 处理                                                |
+| --------------------------------- | ------------------------------------ | ------------------------------------------------- |
+| 部署日志「未检测到任何 Cloudflare API Token」 | `CF_TOKENS_JSON` 没配或名字拼错             | 回第 4 步，注意 JSON 是 `{"main":"..."}`                 |
+| `HTTP 403` + `code 10000`         | Token 缺权限                            | 按第 2 步补齐，或跑 Doctor 看缺哪项                           |
+| 登录提示「无法连接 API」                    | Worker 地址错 / 未部署成功                   | 浏览器直接打开 Worker 地址看是否返回 JSON                       |
+| 登录提示「密码错误」但确认没输错                  | `ADMIN_PASSWORD` 没进到 Worker          | 打开 Worker 的 `/api/health`，看 `configured.password` |
+| 登录提示 503                          | `CF_SECRETS_JSON` 里没有 `admin-api` 节点 | 回第 4 步补上，重新部署                                     |
+| Pages 打开是 404                     | zip 根目录没有 `index.html`               | 重新打包：`cd dist && zip -r ../dist.zip .`            |
+| 界面能登录但改配置报 403                    | GitHub PAT 权限不足                      | Contents 需要 **Read and write**                    |
+| 定时同步没跑                            | 仓库 60 天无活动会被暂停                       | 随便提交一次即可恢复                                        |
 
 更细的排查见 [troubleshooting.md](./troubleshooting.md)，权限细节见 [api-token.md](./api-token.md)。
