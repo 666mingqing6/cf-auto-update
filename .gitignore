@@ -15,6 +15,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# AI 助手工作区元数据（不属于项目内容）
+.workbuddy-ai/
+
 # 编辑器
 .vscode/*
 !.vscode/settings.json
