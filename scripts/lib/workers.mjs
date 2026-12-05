@@ -13,7 +13,6 @@
  */
 
 import { readFileSync, statSync } from "node:fs";
-import { basename } from "node:path";
 import { resolveSecretValue } from "./env.mjs";
 
 const MODULE_PART_NAME = "worker.js";
@@ -121,7 +120,8 @@ export async function deployWorker(project, ctx) {
   }
 
   const form = new FormData();
-  form.set("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }), "metadata");
+  // 与 wrangler 保持一致：metadata 部分不带 filename，仅靠 part 名区分
+  form.set("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
   form.set(
     MODULE_PART_NAME,
     new Blob([code], { type: isModule ? "application/javascript+module" : "application/javascript" }),
@@ -209,5 +209,3 @@ async function applyRoutes(project, client, warn) {
   }
   return results;
 }
-
-export { basename };

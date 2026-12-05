@@ -141,7 +141,6 @@ export function loadConfig({ requireFiles = true } = {}) {
       project.crons = raw.crons ?? [];
       project.workersDev = raw.workersDev ?? false;
       project.observability = raw.observability ?? null;
-      project.assets = raw.assets ?? null;
 
       if (!SCRIPT_NAME_RE.test(project.scriptName)) {
         errors.push(`项目 "${name}" 的 scriptName "${project.scriptName}" 不合法（仅允许字母、数字、- 和 _）`);

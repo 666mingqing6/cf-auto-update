@@ -14,7 +14,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, posix } from "node:path";
 import { readZip } from "./zip.mjs";
 
@@ -315,5 +315,3 @@ async function waitForDeployment(client, accountId, projectName, deployment, war
   warn("等待 Pages 部署完成超时（60s），部署可能仍在进行中，可稍后在控制台确认");
   return deployment;
 }
-
-export { existsSync };
