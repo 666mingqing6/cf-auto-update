@@ -2,8 +2,8 @@
   "$schema": "../schema/accounts.schema.json",
   "accounts": {
     "main": {
-      "label": "主账号",
-      "accountId": "",
+      "label": "mingqingloveyx@outlook.com",
+      "accountId": "076bfbe39aa2d66d5fbef599686c98c1",
       "tokenEnv": "CF_TOKEN_MAIN"
     }
   }
