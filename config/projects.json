@@ -62,7 +62,8 @@
       "branch": "main",
       "productionBranch": "main",
       "createIfMissing": true,
-      "_note": "示例：把任意静态站点打包成 zip 放进 pages/demo-site/ 即可自动部署。也可以把 source 指向一个目录。"
+      "_note": "示例：把任意静态站点打包成 zip 放进 pages/demo-site/ 即可自动部署。也可以把 source 指向一个目录。",
+      "enabled": false
     }
   ]
 }
