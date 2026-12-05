@@ -18,7 +18,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, posix } from "node:path";
 import { readZip } from "./zip.mjs";
 
-const IGNORE_EXACT = new Set(["_worker.js", "_redirects", "_headers", "_routes.json", ".DS_Store"]);
+// 注意：_headers / _redirects / _routes.json 不能当作静态资源上传，
+// 它们是 Pages 的配置文件，要作为独立表单字段提交，因此不放进 IGNORE 列表，
+// 而是在生成 manifest 时排除。
+const IGNORE_EXACT = new Set(["_worker.js", ".DS_Store"]);
 const IGNORE_DIRS = new Set(["functions", "node_modules", ".git", ".wrangler", ".cf-tmp"]);
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_FILES = 20_000;
@@ -202,12 +205,14 @@ export async function deployPages(project, ctx) {
     );
   }
 
-  const items = [...files.entries()].map(([path, data]) => ({
-    path,
-    data,
-    contentType: contentTypeFor(path),
-    hash: hashContent(data),
-  }));
+  const items = [...files.entries()]
+    .filter(([path]) => !SPECIAL_FILES.includes(path))
+    .map(([path, data]) => ({
+      path,
+      data,
+      contentType: contentTypeFor(path),
+      hash: hashContent(data),
+    }));
 
   const manifest = {};
   for (const item of items) manifest[`/${item.path}`] = item.hash;

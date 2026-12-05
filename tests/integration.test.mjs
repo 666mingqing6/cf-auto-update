@@ -170,6 +170,9 @@ test("端到端：Worker 与 Pages 都能按预期调用 Cloudflare API", async 
   assert.match(deployment.body, /name="manifest"/);
   assert.match(deployment.body, /"\/index\.html":"[0-9a-f]{32}"/);
   assert.match(deployment.body, /name="branch"/);
+  // _headers 是 Pages 的配置文件：必须作为独立字段上传，且不能混进 manifest
+  assert.match(deployment.body, /name="_headers"/, "_headers 应作为独立字段上传");
+  assert.ok(!/"\/_headers":/.test(deployment.body), "_headers 不应出现在 manifest 中");
 
   const uploaded = requests.find((item) => item.path === "/pages/assets/upload");
   assert.ok(uploaded, "没有上传 Pages 资产");
