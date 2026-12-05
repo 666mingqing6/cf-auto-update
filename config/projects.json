@@ -31,7 +31,7 @@
         "KV": "edgetunnel-kv"
       },
       "workersDev": true,
-      "enabled": false,
+      "enabled": true,
       "_note": "示例：完全照抄 cmliu/edgetunnel 的 _worker.js。首次使用请先跑一次 Sync upstream 工作流拉取上游源码，确认无误后把 enabled 改为 true。kv 里填的是 KV 命名空间「名称」，不是 ID。",
       "upstream": {
         "type": "github",
