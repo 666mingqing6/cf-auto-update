@@ -867,7 +867,7 @@ export default {
     if (!project) return;
     const dir = projectDir(project.raw, type);
 
-    const { bodyEl, close } = openModal({
+    const { bodyEl } = openModal({
       title: `文件 · ${dir}`,
       wide: true,
       body: `
@@ -975,7 +975,6 @@ export default {
       if (event.dataTransfer?.files?.length) uploadFiles([...event.dataTransfer.files]);
     });
 
-    void close;
     await refresh();
   }
 
@@ -1156,6 +1155,14 @@ export default {
       .join("");
 
     const repo = state.health?.repo;
+    if (repo) {
+      $("#setting-credentials").insertAdjacentHTML(
+        "beforeend",
+        `<a class="btn ghost small" style="margin-top:6px" target="_blank" rel="noopener noreferrer"
+            href="https://github.com/${repo}/settings/secrets/actions">配置 GitHub Secrets</a>`
+      );
+    }
+
     $$("#panel-settings a[data-doc]").forEach((link) => {
       link.href = repo ? `https://github.com/${repo}/blob/main/${link.dataset.doc}` : "#";
     });
