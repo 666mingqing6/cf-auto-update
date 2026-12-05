@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "_comment": "由 cf-auto-update 自动维护，请勿手动编辑",
+  "upstream": {
+    "worker:edgetunnel": {
+      "sha256": "5982354b0ef28d51d7d5dd5c215ecd0540deb6ff82a4c9b77ee15e7d697d85df",
+      "localSha256": "5982354b0ef28d51d7d5dd5c215ecd0540deb6ff82a4c9b77ee15e7d697d85df",
+      "target": "workers/edgetunnel/_worker.js",
+      "url": "https://raw.githubusercontent.com/cmliu/edgetunnel/main/_worker.js",
+      "etag": "W/\"e6491ed33bfc91e93d339646fe30a33fc1d454374615dceb327763a47b0f38ee\"",
+      "syncedAt": "2026-12-05T15:20:56.392Z"
+    }
+  }
+}
