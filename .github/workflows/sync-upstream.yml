@@ -1,0 +1,64 @@
+name: Sync upstream
+
+# 每天检查一次上游是否有更新（GitHub 的 cron 是 UTC 时间，03:17 UTC = 北京时间 11:17）
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "忽略本地改动，强制用上游覆盖"
+        type: boolean
+        default: false
+      dry_run:
+        description: "只检查上游是否有更新，不写文件、不部署"
+        type: boolean
+        default: false
+      only:
+        description: "只处理指定项目名（留空 = 全部）"
+        required: false
+        default: ""
+
+permissions:
+  # 需要写权限，才能把同步结果提交回仓库
+  contents: write
+
+concurrency:
+  group: cf-sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: 同步上游并部署
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 同步上游
+        env:
+          CF_TOKENS_JSON: ${{ secrets.CF_TOKENS_JSON }}
+          CF_SECRETS_JSON: ${{ secrets.CF_SECRETS_JSON }}
+          CF_TOKEN_MAIN: ${{ secrets.CF_TOKEN_MAIN }}
+          CF_TOKEN_BACKUP: ${{ secrets.CF_TOKEN_BACKUP }}
+          # 用于查询上游默认分支，避免触发 GitHub API 的匿名限流
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -euo pipefail
+          ARGS=(--commit)
+          if [ "${FORCE}" = "true" ]; then ARGS+=(--force); fi
+          if [ "${DRY_RUN}" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ -n "${ONLY}" ]; then ARGS+=(--only "${ONLY}"); fi
+          node scripts/sync.mjs ${ARGS[@]+"${ARGS[@]}"}

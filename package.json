@@ -1,0 +1,28 @@
+{
+  "name": "cf-auto-update",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "多账户 / 多项目的 Cloudflare Workers 与 Pages 自动化部署、上游源码自动同步工具",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:all": "node scripts/deploy.mjs --all",
+    "sync": "node scripts/sync.mjs",
+    "sync:dry": "node scripts/sync.mjs --dry-run",
+    "doctor": "node scripts/doctor.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "pages",
+    "github-actions",
+    "deploy",
+    "automation"
+  ],
+  "license": "MIT"
+}

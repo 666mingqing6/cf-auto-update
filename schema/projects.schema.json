@@ -1,0 +1,187 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/666mingqing6/cf-auto-update/schema/projects.schema.json",
+  "title": "Cloudflare 项目清单",
+  "description": "声明需要部署的 Workers 与 Pages 项目。push 到仓库时按改动路径自动选择要部署的项目。",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "workers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/worker" }
+    },
+    "pages": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/pages" }
+    }
+  },
+  "definitions": {
+    "upstream": {
+      "type": "object",
+      "description": "上游源码同步配置。声明后，定时任务会自动检查上游是否有更新。",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["github", "url"],
+          "description": "github = 从 GitHub 仓库的原始文件拉取；url = 任意直链"
+        },
+        "repo": { "type": "string", "description": "type=github 时必填，如 cmliu/edgetunnel" },
+        "path": { "type": "string", "description": "type=github 时必填，仓库内文件路径，如 _worker.js" },
+        "ref": { "type": "string", "description": "分支 / tag / commit，默认自动读取仓库默认分支" },
+        "url": { "type": "string", "description": "type=url 时必填，上游文件直链" },
+        "target": {
+          "type": "string",
+          "description": "写入到本仓库的哪个路径。默认等于 entry（worker）或 source（pages）"
+        },
+        "strategy": {
+          "type": "string",
+          "enum": ["overwrite", "keep-local"],
+          "default": "overwrite",
+          "description": "overwrite = 上游永远覆盖本地；keep-local = 检测到本地被手动改过就跳过"
+        }
+      },
+      "required": ["type"]
+    },
+    "worker": {
+      "type": "object",
+      "required": ["name", "account"],
+      "properties": {
+        "name": { "type": "string", "description": "项目名，需在 workers 内唯一" },
+        "account": { "type": "string", "description": "config/accounts.json 里的账户键名" },
+        "enabled": { "type": "boolean", "default": true, "description": "设为 false 可临时停用该项目" },
+        "entry": {
+          "type": "string",
+          "description": "Worker 入口文件，默认 workers/<name>/_worker.js"
+        },
+        "scriptName": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,63}$",
+          "description": "Cloudflare 上的 Worker 脚本名，默认与 name 相同"
+        },
+        "module": {
+          "type": "boolean",
+          "description": "是否 ES Module 形式。留空则自动判断（含 export default 视为 ESM）"
+        },
+        "compatibilityDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "default": "2024-09-23"
+        },
+        "compatibilityFlags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "examples": [["nodejs_compat"]]
+        },
+        "vars": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] },
+          "description": "明文环境变量（会出现在 Cloudflare 控制台，不要放密钥）"
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "密钥绑定：值为环境变量名，实际取值来自 GitHub Secrets / CF_SECRETS_JSON"
+        },
+        "kv": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "KV 绑定：{ \"KV\": \"命名空间名称或ID\" }"
+        },
+        "d1": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "D1 绑定：{ \"DB\": \"数据库名称或UUID\" }"
+        },
+        "r2": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "R2 绑定：{ \"BUCKET\": \"桶名称\" }"
+        },
+        "services": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "object"] },
+          "description": "Service Binding：{ \"API\": \"另一个worker名\" }"
+        },
+        "ai": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Workers AI 绑定名列表，如 [\"AI\"]"
+        },
+        "durableObjects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "className"],
+            "properties": {
+              "name": { "type": "string" },
+              "className": { "type": "string" }
+            }
+          }
+        },
+        "bindings": {
+          "type": "array",
+          "items": { "type": "object" },
+          "description": "逃生通道：直接写 Cloudflare 原始 binding 对象，用于本工具未封装的类型"
+        },
+        "routes": {
+          "type": "array",
+          "description": "自定义域名路由，需要 Token 具备 Zone:Read 与 Workers Routes:Edit",
+          "items": {
+            "type": "object",
+            "required": ["zone", "pattern"],
+            "properties": {
+              "zone": { "type": "string", "description": "根域名，如 example.com" },
+              "pattern": { "type": "string", "description": "路由表达式，如 example.com/* 或 sub.example.com/api/*" }
+            }
+          }
+        },
+        "crons": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "定时触发器（5 段 cron）"
+        },
+        "workersDev": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否开启 <script>.<subdomain>.workers.dev 访问"
+        },
+        "observability": {
+          "type": "object",
+          "description": "Workers 日志观测配置，如 { \"enabled\": true }"
+        },
+        "upstream": { "$ref": "#/definitions/upstream" }
+      },
+      "additionalProperties": true
+    },
+    "pages": {
+      "type": "object",
+      "required": ["name", "account"],
+      "properties": {
+        "name": { "type": "string", "description": "项目名，需在 pages 内唯一" },
+        "account": { "type": "string", "description": "config/accounts.json 里的账户键名" },
+        "enabled": { "type": "boolean", "default": true },
+        "source": {
+          "type": "string",
+          "description": "静态文件来源：dist.zip 或一个目录，默认 pages/<name>/dist.zip"
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Cloudflare Pages 项目名，默认与 name 相同"
+        },
+        "branch": { "type": "string", "default": "main", "description": "本次部署的分支名" },
+        "productionBranch": {
+          "type": "string",
+          "default": "main",
+          "description": "项目的生产分支，自动创建项目时会用到"
+        },
+        "createIfMissing": {
+          "type": "boolean",
+          "default": true,
+          "description": "项目不存在时自动创建"
+        },
+        "upstream": { "$ref": "#/definitions/upstream" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

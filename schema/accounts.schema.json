@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/666mingqing6/cf-auto-update/schema/accounts.schema.json",
+  "title": "Cloudflare 账户配置",
+  "description": "定义本仓库可以部署到的 Cloudflare 账户。API Token 不写在这里，而是通过环境变量 / GitHub Secrets 注入。",
+  "type": "object",
+  "required": ["accounts"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "accounts": {
+      "type": "object",
+      "description": "键名即账户别名，会用于生成环境变量名 CF_TOKEN_<大写别名>",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-zA-Z0-9_-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "仅用于日志展示的备注名"
+          },
+          "accountId": {
+            "type": "string",
+            "description": "Cloudflare Account ID（32 位十六进制）。留空则自动从 Token 可见账户中探测；Token 能看到多个账户时必须显式填写。"
+          },
+          "tokenEnv": {
+            "type": "string",
+            "description": "存放该账户 API Token 的环境变量名。默认 CF_TOKEN_<大写别名>。"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

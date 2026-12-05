@@ -1,0 +1,10 @@
+{
+  "$schema": "../schema/accounts.schema.json",
+  "accounts": {
+    "main": {
+      "label": "主账号",
+      "accountId": "",
+      "tokenEnv": "CF_TOKEN_MAIN"
+    }
+  }
+}

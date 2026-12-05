@@ -1,0 +1,33 @@
+name: Validate config
+
+# PR 阶段只做离线校验：不接触 Cloudflare，因此不需要任何 Secret，
+# 这样 fork 出来的 PR 也能正常跑通。
+on:
+  pull_request:
+    paths:
+      - "config/**"
+      - "workers/**"
+      - "pages/**"
+      - "schema/**"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: 校验配置
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 校验
+        run: node scripts/validate.mjs

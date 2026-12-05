@@ -1,0 +1,30 @@
+name: Doctor
+
+# 手动触发：检查 Token 是否有效、缺哪些权限、项目是否已创建
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doctor:
+    name: 凭据与权限体检
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 体检
+        env:
+          CF_TOKENS_JSON: ${{ secrets.CF_TOKENS_JSON }}
+          CF_TOKEN_MAIN: ${{ secrets.CF_TOKEN_MAIN }}
+          CF_TOKEN_BACKUP: ${{ secrets.CF_TOKEN_BACKUP }}
+        run: node scripts/doctor.mjs

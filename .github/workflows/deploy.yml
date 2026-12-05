@@ -1,0 +1,76 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/**"
+      - "pages/**"
+      - "config/**"
+      - "scripts/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "要部署的项目：名称 / worker:名称 / pages:名称 / all"
+        required: false
+        default: "all"
+      dry_run:
+        description: "只预演（解析配置与绑定），不写入 Cloudflare"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# 同一分支串行部署，避免两次 push 同时改动同一个 Worker
+concurrency:
+  group: cf-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 部署
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          # 必须保留完整历史，增量检测要靠 git diff 比较前后两个 commit
+          fetch-depth: 0
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 校验配置
+        run: node scripts/validate.mjs
+
+      - name: 部署到 Cloudflare
+        env:
+          # push 事件才有 before；其它事件为空，脚本会自动降级为全量
+          BEFORE_SHA: ${{ github.event.before }}
+          CF_TOKENS_JSON: ${{ secrets.CF_TOKENS_JSON }}
+          CF_SECRETS_JSON: ${{ secrets.CF_SECRETS_JSON }}
+          CF_TOKEN_MAIN: ${{ secrets.CF_TOKEN_MAIN }}
+          CF_TOKEN_BACKUP: ${{ secrets.CF_TOKEN_BACKUP }}
+          DEPLOY_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          MANUAL_PROJECT: ${{ inputs.project }}
+          MANUAL_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ARGS=()
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [ -n "${MANUAL_PROJECT}" ] && [ "${MANUAL_PROJECT}" != "all" ]; then
+              ARGS+=(--project "${MANUAL_PROJECT}")
+            else
+              ARGS+=(--all)
+            fi
+            if [ "${MANUAL_DRY_RUN}" = "true" ]; then
+              ARGS+=(--dry-run)
+            fi
+          fi
+          node scripts/deploy.mjs ${ARGS[@]+"${ARGS[@]}"}
